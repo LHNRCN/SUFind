@@ -118,6 +118,7 @@ Promise.all([
         })
 ]).then(([data]) => {
     allCourses = data.courses; 
+    restoreState();
     populateDatalist();
     updateExcludedUI();
 });
@@ -621,3 +622,69 @@ function renderRecommendations() {
 }
 
 initTimetable();
+
+
+// --- Keep the user's choices when the page is refreshed ---
+const STORAGE_KEY = 'course-scheduler';
+let storage, saved;
+try {
+    storage = sessionStorage; // cleared when the tab is closed; use localStorage to keep it after that
+    saved = JSON.parse(storage.getItem(STORAGE_KEY));
+} catch (e) {
+    console.warn("Could not read saved choices from browser storage.");
+}
+
+if (saved?.darkMode) themeToggleBtn.click();
+
+function saveState() {
+    storage?.setItem(STORAGE_KEY, JSON.stringify({
+        darkMode: document.body.classList.contains('dark-mode'),
+        hideGrad: hideGradCheckbox.checked,
+        hideFreshman: hideFreshmanCheckbox.checked,
+        taken: [...takenCoursesSet],
+        excluded: [...manuallyExcludedSet],
+        candidates: [...candidateCoursesSet],
+        blocked: [...blockedSlots],
+        // Save CRNs rather than times, so a refresh always shows the times in data.min.json
+        selected: selectedCourses.map(c => ({
+            code: c.code,
+            color: c.color,
+            crns: c.sections.map(sec => sec.crn)
+        }))
+    }));
+}
+
+function restoreState() {
+    if (saved) {
+        hideGradCheckbox.checked = saved.hideGrad;
+        hideFreshmanCheckbox.checked = saved.hideFreshman;
+        takenCoursesSet = new Set(saved.taken);
+        manuallyExcludedSet = new Set(saved.excluded);
+        candidateCoursesSet = new Set(saved.candidates);
+        blockedSlots = new Set(saved.blocked);
+
+        saved.selected.forEach(({ code, color, crns }) => {
+            const course = allCourses.find(c => c.code === code);
+            if (!course) return;
+            const sections = [];
+            course.classes.forEach(cls => {
+                const sec = cls.sections.find(s => crns.includes(s.crn));
+                if (!sec) return;
+                sec.displayType = getTypeName(cls.type);
+                sections.push(sec);
+            });
+            // Skip the course if one of its sections no longer exists
+            if (sections.length === course.classes.length) {
+                selectedCourses.push({ code, sections, color });
+            }
+        });
+
+        renderTakenCourses();
+        updateCandidateUI();
+        updateTimetableUI();
+    }
+
+    // Start saving only now, so a click while the page is loading can't overwrite the saved data
+    document.addEventListener('click', saveState);
+    document.addEventListener('change', saveState);
+}
