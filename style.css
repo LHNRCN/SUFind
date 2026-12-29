@@ -223,7 +223,7 @@ hr {
 .timetable {
     display: grid;
     grid-template-columns: 100px repeat(5, 1fr);
-    grid-template-rows: 40px repeat(12, 50px);
+    grid-template-rows: 40px repeat(12, minmax(50px, max-content));
     gap: 1px;
     background-color: #ddd;
     border: 1px solid #ccc;
@@ -252,14 +252,32 @@ hr {
     font-weight: bold;
 }
 
-.course-block {
+/* A cell with one or more courses; conflicting courses sit side by side */
+.timetable > .course-block {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 1px;
+    padding: 0;
+}
+
+.course-item {
+    flex: 1;
+    container-type: inline-size; /* lets the text below scale with the block's width (cqw) */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    color: #000;
+    overflow-wrap: anywhere;
     border-radius: 4px;
     cursor: pointer;
     border: 1px solid rgba(0,0,0,0.1);
 }
 
-.course-block:hover { filter: brightness(0.9); }
-.course-block strong { font-size: 12px; }
+.course-item:hover { filter: brightness(0.9); }
+.course-item strong { font-size: clamp(9px, 22cqw, 12px); }
+.course-item span { font-size: clamp(8px, 20cqw, 11px); }
 
 /* Blocked Cells */
 .blocked-cell {

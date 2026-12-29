@@ -432,8 +432,6 @@ confirmBtn.addEventListener('click', () => {
     let internalConflict = false;
     let externalConflict = false;
 
-    let currentOccupied = getOccupiedSlots(selectedCourses);
-
     dropdowns.forEach(dropdown => {
         const classIndex = dropdown.dataset.classIndex;
         const sectionIndex = dropdown.value;
@@ -447,7 +445,7 @@ confirmBtn.addEventListener('click', () => {
                 for (let i = 0; i < sch.duration; i++) {
                     const slotId = `${sch.day}-${sch.start + i}`;
                     if (proposedOccupied.has(slotId)) internalConflict = true;
-                    if (currentOccupied.has(slotId)) externalConflict = true;
+                    if (blockedSlots.has(slotId)) externalConflict = true;
                     proposedOccupied.add(slotId);
                 }
             }
@@ -460,7 +458,7 @@ confirmBtn.addEventListener('click', () => {
     }
     
     if (externalConflict) {
-        modalError.textContent = "Error: A selected section conflicts with your current timetable or blocked hours.";
+        modalError.textContent = "Error: A selected section conflicts with your blocked hours.";        
         return;
     }
 
@@ -492,7 +490,6 @@ function updateTimetableUI() {
             if(cell) {
                 cell.innerHTML = '';
                 cell.className = '';
-                cell.style.backgroundColor = '';
                 if (blockedSlots.has(`${day}-${slot}`)) {
                     cell.classList.add('blocked-cell');
                 }
@@ -509,13 +506,15 @@ function updateTimetableUI() {
                         if (cell) {
                             cell.className = 'course-block';
                             cell.classList.remove('blocked-cell');
-                            cell.style.backgroundColor = courseBundle.color;
-                            cell.style.color = '#000'; 
-                            cell.innerHTML = `
+                            const item = document.createElement('div');
+                            item.className = 'course-item';
+                            item.style.backgroundColor = courseBundle.color;
+                            item.innerHTML = `
                                 <strong>${courseBundle.code}</strong>
                                 <span>${sec.displayType} (${sec.group})</span>
                             `;
-                            cell.onclick = () => removeCourse(index);
+                            item.onclick = () => removeCourse(index);
+                            cell.appendChild(item);
                         }
                     }
                 }
